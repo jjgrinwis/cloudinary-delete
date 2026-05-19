@@ -1,3 +1,38 @@
 {
-  "policies": []
+  "policies": [
+    {
+      "handler": {
+        "export": "default",
+        "module": "$import(./modules/add-basic-auth)"
+      },
+      "name": "add-basic-auth",
+      "policyType": "custom-code-inbound"
+    },
+    {
+      "handler": {
+        "export": "ApiKeyInboundPolicy",
+        "module": "$import(@zuplo/runtime)",
+        "options": {
+          "allowUnauthenticatedRequests": false,
+          "cacheTtlSeconds": 60
+        }
+      },
+      "name": "api-key-inbound",
+      "policyType": "api-key-inbound"
+    },
+    {
+      "handler": {
+        "export": "CompositeInboundPolicy",
+        "module": "$import(@zuplo/runtime)",
+        "options": {
+          "policies": [
+            "api-key-inbound",
+            "add-basic-auth"
+          ]
+        }
+      },
+      "name": "composite-inbound",
+      "policyType": "composite-inbound"
+    }
+  ]
 }

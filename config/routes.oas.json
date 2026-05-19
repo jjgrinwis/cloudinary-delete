@@ -2,7 +2,335 @@
   "openapi": "3.1.0",
   "info": {
     "version": "1.0.0",
-    "title": "My Zuplo API"
+    "title": "Cloudinary Delete API",
+    "description": "Zuplo-fronted API for bulk-deleting Cloudinary video assets by public ID via the Cloudinary Admin API."
   },
-  "paths": {}
+  "servers": [
+    {
+      "url": "https://api-eu.cloudinary.com/v1_1/{cloud_name}}",
+      "description": "Cloudinary EU Admin API",
+      "variables": {
+        "cloud_name": {
+          "description": "Your Cloudinary cloud name.",
+          "default": "drvznkrw3"
+        }
+      }
+    }
+  ],
+  "paths": {
+    "/resources/video": {
+      "get": {
+        "summary": "List Cloudinary video assets",
+        "description": "Returns a list of uploaded video assets from Cloudinary.",
+        "operationId": "listResources",
+        "parameters": [
+          {
+            "name": "max_results",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of assets to return. Default 10, max 500.",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "next_cursor",
+            "in": "query",
+            "required": false,
+            "description": "Cursor for paginating through results from a previous response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": false,
+            "description": "Filter assets whose public ID starts with this value.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "description": "Sort order by created_at. `desc` (default) or `asc`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          },
+          {
+            "name": "tags",
+            "in": "query",
+            "required": false,
+            "description": "Include tag names in the response.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "context",
+            "in": "query",
+            "required": false,
+            "description": "Include contextual metadata key-value pairs in the response.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of video assets. If more results exist, `next_cursor` is included for pagination.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "public_id": {
+                            "type": "string"
+                          },
+                          "asset_id": {
+                            "type": "string"
+                          },
+                          "format": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "bytes": {
+                            "type": "integer"
+                          },
+                          "duration": {
+                            "type": "number"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "secure_url": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "description": "Pass this value as `next_cursor` to retrieve the next page of results."
+                    }
+                  }
+                },
+                "example": {
+                  "resources": [
+                    {
+                      "public_id": "my_folder/my_video",
+                      "asset_id": "abc123",
+                      "format": "mp4",
+                      "created_at": "2024-01-15T10:30:00Z",
+                      "bytes": 5242880,
+                      "duration": 120.5,
+                      "secure_url": "https://res.cloudinary.com/drvznkrw3/video/upload/my_folder/my_video.mp4"
+                    }
+                  ],
+                  "next_cursor": "abc123def456"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — missing or invalid parameters"
+          },
+          "401": {
+            "description": "Unauthorized — invalid or missing API credentials"
+          }
+        },
+        "x-zuplo-route": {
+          "corsPolicy": "none",
+          "handler": {
+            "export": "urlForwardHandler",
+            "module": "$import(@zuplo/runtime)",
+            "options": {
+              "baseUrl": "https://api-eu.cloudinary.com/v1_1/drvznkrw3"
+            }
+          },
+          "policies": {
+            "inbound": [
+              "composite-inbound"
+            ]
+          }
+        }
+      }
+    },
+    "/resources/video/upload": {
+      "delete": {
+        "summary": "Delete Cloudinary video assets by public ID",
+        "description": "Bulk-deletes video assets from Cloudinary. Supports up to 100 public IDs per request. Set invalidate=true in the call to purge it from the CDN.",
+        "operationId": "deleteResources",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "public_ids"
+                ],
+                "properties": {
+                  "public_ids": {
+                    "type": "array",
+                    "description": "List of public IDs to delete. Maximum 100 per request.",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "invalidate": {
+                    "type": "boolean",
+                    "description": "Purges CDN-cached copies (e.g. Akamai) after deletion.",
+                    "default": true
+                  }
+                }
+              },
+              "example": {
+                "public_ids": [
+                  "my_folder/first_video",
+                  "my_folder/another_video",
+                  "my_folder/third_video",
+                  "my_folder/fourth_video"
+                ],
+                "invalidate": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Delete request processed. Individual assets not found return `\"not_found\"` in the `deleted` map rather than an error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "object",
+                      "description": "Map of public_id to result: `deleted` or `not_found`.",
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "deleted",
+                          "not_found"
+                        ]
+                      }
+                    },
+                    "deleted_counts": {
+                      "type": "object",
+                      "properties": {
+                        "original": {
+                          "type": "integer"
+                        },
+                        "derived": {
+                          "type": "integer"
+                        },
+                        "derived_unauthenticated": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "partial": {
+                      "type": "boolean",
+                      "description": "True if some assets were not found."
+                    }
+                  }
+                },
+                "example": {
+                  "deleted": {
+                    "my_folder/first_video": "deleted",
+                    "my_folder/another_video": "not_found"
+                  },
+                  "deleted_counts": {
+                    "original": 1,
+                    "derived": 0,
+                    "derived_unauthenticated": 0
+                  },
+                  "partial": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — missing or invalid parameters"
+          },
+          "401": {
+            "description": "Unauthorized — invalid or missing API credentials"
+          }
+        },
+        "x-zuplo-route": {
+          "corsPolicy": "none",
+          "handler": {
+            "export": "urlForwardHandler",
+            "module": "$import(@zuplo/runtime)",
+            "options": {
+              "baseUrl": "https://api-eu.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}"
+            }
+          },
+          "policies": {
+            "inbound": [
+              "composite-inbound"
+            ]
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "x-zuplo-path": {
+        "pathMode": "open-api"
+      },
+      "post": {
+        "summary": "MCP Server",
+        "description": "Default MCP Server",
+        "x-zuplo-route": {
+          "corsPolicy": "none",
+          "handler": {
+            "export": "mcpServerHandler",
+            "module": "$import(@zuplo/runtime)",
+            "options": {
+              "operations": [
+                {
+                  "file": "./config/routes.oas.json",
+                  "id": "deleteResources"
+                },
+                {
+                  "file": "./config/routes.oas.json",
+                  "id": "listResources"
+                }
+              ],
+              "debugMode": true
+            }
+          },
+          "policies": {
+            "inbound": [
+              "api-key-inbound"
+            ]
+          }
+        },
+        "operationId": "4fffdbbf-e3b3-4096-b43e-d2dbb35cba0e"
+      }
+    }
+  }
 }
