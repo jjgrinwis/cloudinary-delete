@@ -12,8 +12,8 @@
     "react": "^19",
     "react-dom": "^19",
     "@mdx-js/react": "3.0.1",
-    "@zuplo/zudoku-plugin-monetization": "^0.0",
-    "zudoku": "^0.77"
+    "@zuplo/zudoku-plugin-monetization": "^0.0.44",
+    "zudoku": "^0.80.1"
   },
   "devDependencies": {
     "@types/node": "^22",
